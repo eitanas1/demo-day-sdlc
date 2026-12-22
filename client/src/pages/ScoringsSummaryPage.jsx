@@ -3,12 +3,14 @@ import { useParams, Link } from 'react-router-dom';
 import { getScoringsSummary } from '../services/scoreService';
 import TeamSummaryRow from '../components/TeamSummaryRow';
 import Button from '../components/Button';
+import { buildScoringSummaryCsv, downloadCsv, slugifyFilename } from '../utils/csvExport';
 
 export default function ScoringsSummaryPage() {
   const { id: eventId } = useParams();
   const [summaryData, setSummaryData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [exportError, setExportError] = useState(null);
   const [expandedTeamId, setExpandedTeamId] = useState(null);
 
   const fetchSummary = useCallback(async () => {
@@ -30,6 +32,17 @@ export default function ScoringsSummaryPage() {
 
   const handleToggle = (teamId) => {
     setExpandedTeamId((prev) => (prev === teamId ? null : teamId));
+  };
+
+  const handleExportCsv = () => {
+    setExportError(null);
+    try {
+      const csv = buildScoringSummaryCsv(summaryData);
+      const filename = slugifyFilename(summaryData.event?.name);
+      downloadCsv(csv, filename);
+    } catch {
+      setExportError('Failed to export CSV');
+    }
   };
 
   if (isLoading) {
@@ -77,9 +90,20 @@ export default function ScoringsSummaryPage() {
         &larr; Back to {event.name}
       </Link>
 
-      <h1 className="text-3xl font-semibold tracking-tight text-text-primary mb-7">
-        Scoring Summary
-      </h1>
+      <div className="flex items-center justify-between gap-4 mb-7">
+        <h1 className="text-3xl font-semibold tracking-tight text-text-primary">
+          Scoring Summary
+        </h1>
+        <Button variant="secondary" onClick={handleExportCsv}>
+          Export CSV
+        </Button>
+      </div>
+
+      {exportError && (
+        <p role="alert" className="text-sm text-status-error mb-4">
+          {exportError}
+        </p>
+      )}
 
       {hasNoScores ? (
         <div className="bg-bg-surface border border-border-card rounded-md px-6 py-10 shadow-sm text-center">
