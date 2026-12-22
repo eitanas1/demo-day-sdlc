@@ -90,9 +90,14 @@ test.describe('Export Scores CSV', () => {
     await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
 
     // Judge is redirected away from /events/:id/scoring-summary
-    await page.evaluate((t) => {
-      localStorage.setItem('token', t);
-    }, judgeToken);
+    await page.evaluate(
+      ({ t, eventId }) => {
+        localStorage.setItem('token', t);
+        localStorage.setItem('user', JSON.stringify({ role: 'judge' }));
+        localStorage.setItem('judgeEventId', eventId);
+      },
+      { t: judgeToken, eventId: event.id }
+    );
     await page.goto(`/events/${event.id}/scoring-summary`);
     await expect(page).not.toHaveURL(`/events/${event.id}/scoring-summary`);
   });
